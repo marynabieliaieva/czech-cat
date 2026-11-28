@@ -26,10 +26,16 @@ const blankify = (ex, fill) => esc(ex).replace(/\*(.+?)\*/, `<span class="blank$
 // ---------- Voice ----------
 let csVoice = null;
 const hasTTS = 'speechSynthesis' in window;
-const loadVoices = () => { const v = speechSynthesis.getVoices(); csVoice = v.find(x => /^cs/i.test(x.lang)) || null; };
-if (hasTTS) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+// Voices load late (often after an app update/reload), so look again before every phrase;
+// without a Czech voice the tablet falls back to its default (English) one.
+const loadVoices = () => {
+  const cs = speechSynthesis.getVoices().filter(x => /^cs([-_]|$)/i.test(x.lang));
+  csVoice = cs.find(x => x.localService) || cs[0] || null;
+};
+if (hasTTS) { loadVoices(); speechSynthesis.addEventListener('voiceschanged', loadVoices); }
 function say(text, slow) {
   if (!hasTTS) return;
+  if (!csVoice) loadVoices();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/\*/g, ''));
   u.lang = 'cs-CZ'; if (csVoice) u.voice = csVoice; u.rate = slow ? 0.6 : 0.9;

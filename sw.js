@@ -1,5 +1,5 @@
 // Network-first: always try fresh files, fall back to cache when offline.
-const C = 'czech-cat-v12';
+const C = 'czech-cat-v13';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'data-2.js', 'data-3.js', 'data-4.js', 'data-5.js', 'data-6.js', 'data-7.js', 'data-8.js', 'data-9.js', 'data-10.js', 'img/cat-1.jpg', 'img/cat-2.jpg', 'img/cat-3.jpg', 'img/cat-4.jpg', 'img/cat-5.jpg', 'img/cat-6.jpg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
