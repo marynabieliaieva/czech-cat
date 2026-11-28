@@ -40,7 +40,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 
 // ---------- Cat (Ocicat: tawny with dark spots; colors never change, only body shape and mood) ----------
 let uid = 0;
-const C = { base: '#c4894a', light: '#eed6ad', dark: '#8a5528', spot: '#22140b', eye1: '#c8d24c', eye2: '#d49a28', nose: '#b0574c', ear: '#e3b29b', wh: '#f6efe3' };
+const C = { base: '#8a7a66', light: '#ebe3d3', dark: '#4a3e32', spot: '#1c1510', eye1: '#cdb24c', eye2: '#7a7a2e', nose: '#9c5b47', ear: '#c9a69a', wh: '#f4efe6', low: '#b3a28a', top: '#a8977f' };
 function catSVG(f, total, cls = '') {
   const id = 'k' + (++uid), cx = 100;
   const brx = 26 + 44 * f, bry = 40 + 10 * f, by = 140, hr = 31 + 5 * f, hy = 78, ey = hy - 1;
@@ -49,8 +49,8 @@ function catSVG(f, total, cls = '') {
   const tailEnd = f < 0.3 ? [cx + brx + 44, by + bry] : [cx + brx + 30, by - 38];
   const tailD = `M ${cx + brx - 12} ${by + bry - 10} Q ${cx + brx + 52} ${by + 18} ${tailEnd[0]} ${tailEnd[1]}`;
   let s = `<svg class="cat ${cls}" viewBox="0 0 220 210" role="img" aria-label="Кошка оцикет"><defs>
-    <radialGradient id="${id}b" cx="50%" cy="68%" r="62%"><stop offset="0" stop-color="${C.light}"/><stop offset=".55" stop-color="${C.base}"/><stop offset="1" stop-color="${C.dark}"/></radialGradient>
-    <radialGradient id="${id}h" cx="50%" cy="62%" r="60%"><stop offset="0" stop-color="${C.light}"/><stop offset=".6" stop-color="${C.base}"/><stop offset="1" stop-color="${C.dark}"/></radialGradient>
+    <linearGradient id="${id}b" x1=".3" x2=".6" y1="0" y2="1"><stop offset="0" stop-color="${C.dark}"/><stop offset=".5" stop-color="${C.base}"/><stop offset="1" stop-color="${C.low}"/></linearGradient>
+    <radialGradient id="${id}h" cx="50%" cy="62%" r="60%"><stop offset="0" stop-color="${C.top}"/><stop offset=".6" stop-color="${C.base}"/><stop offset="1" stop-color="${C.dark}"/></radialGradient>
     <radialGradient id="${id}e" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="${C.eye1}"/><stop offset="1" stop-color="${C.eye2}"/></radialGradient>
     <linearGradient id="${id}l" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.base}"/><stop offset="1" stop-color="${C.light}"/></linearGradient>
     <clipPath id="${id}c"><ellipse cx="${cx}" cy="${by}" rx="${brx}" ry="${bry}"/></clipPath></defs>`;
@@ -69,6 +69,7 @@ function catSVG(f, total, cls = '') {
     if (ring) s += `<ellipse cx="${x}" cy="${y}" rx="${rx * .5}" ry="${ry * .5}" transform="rotate(${rot} ${x} ${y})" fill="${C.base}"/>`;
   }
   s += `<ellipse cx="${cx}" cy="${by + 12}" rx="${brx * .42}" ry="${bry * .6}" fill="${C.light}" opacity=".85"/>`;
+  s += `<ellipse cx="${cx}" cy="${by - bry + 14}" rx="${15 + 8 * f}" ry="18" fill="${C.light}"/>`;
   s += `<g fill="${C.spot}" opacity=".6"><circle cx="${cx - 7}" cy="${by + 6}" r="2"/><circle cx="${cx + 7}" cy="${by + 10}" r="2"/><circle cx="${cx - 4}" cy="${by + 22}" r="1.8"/><circle cx="${cx + 6}" cy="${by + 28}" r="1.8"/></g>`;
   if (f < 0.3) { const o = ((0.3 - f) * 2.6).toFixed(2); for (let k = 0; k < 4; k++) { const y = by - 14 + k * 8; s += `<path d="M ${cx - brx + 4} ${y} q 9 -4 16 -1 M ${cx + brx - 4} ${y} q -9 -4 -16 -1" stroke="${C.dark}" stroke-width="2" fill="none" opacity="${o}"/>`; } }
   s += `</g>`;
@@ -79,8 +80,9 @@ function catSVG(f, total, cls = '') {
     for (let k = 0; k < 3; k++) s += `<path d="M ${lx - lw / 2 + 1} ${by + bry * .45 + k * 8} q ${lw / 2 - 1} 3 ${lw - 2} 0" stroke="${C.spot}" stroke-width="2.2" fill="none" opacity=".8"/>`;
     s += `<ellipse cx="${lx}" cy="${by + bry}" rx="${lw / 2 + 2}" ry="5" fill="${C.light}"/>`;
   }
+  // dark broken "necklaces" across the cream chest, like the real cat
+  for (const d of [-5, 6]) s += `<path d="M ${cx - 20 - f * 4} ${hy + hr + d - 4} Q ${cx} ${hy + hr + d + 7} ${cx + 20 + f * 4} ${hy + hr + d - 4}" stroke="${C.spot}" stroke-width="3" fill="none" stroke-dasharray="8 4" opacity=".75"/>`;
   if (total >= 25) s += `<rect x="72" y="${hy + hr - 7}" width="56" height="9" rx="4.5" fill="#e63946"/><circle cx="100" cy="${hy + hr + 6}" r="6" fill="#ffd166" stroke="#c99a00"/>`;
-  else s += `<path d="M ${cx - 22} ${hy + hr - 6} Q ${cx} ${hy + hr + 6} ${cx + 22} ${hy + hr - 6}" stroke="${C.spot}" stroke-width="3" fill="none" stroke-dasharray="7 4" opacity=".8"/>`;
   // big ears with dark tips
   const ear = (m) => `<path d="M ${cx - 34 * m} ${hy - 10} Q ${cx - 38 * m} ${hy - 56} ${cx - 27 * m} ${hy - 60} Q ${cx - 12 * m} ${hy - 44} ${cx - 4 * m} ${hy - 26} Z" fill="${C.base}" stroke="${C.dark}" stroke-width="1"/>
     <path d="M ${cx - 30 * m} ${hy - 16} Q ${cx - 32 * m} ${hy - 48} ${cx - 26 * m} ${hy - 51} Q ${cx - 15 * m} ${hy - 39} ${cx - 10 * m} ${hy - 26} Z" fill="${C.ear}"/>
