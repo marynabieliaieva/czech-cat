@@ -39,13 +39,13 @@ const spk = (text, cls = '') => `<button class="spk ${cls}" data-say="${esc(text
 app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { e.stopPropagation(); say(b.dataset.say, b.classList.contains('slow')); } });
 
 // ---------- Cat: 4 pictures of the real cat, from hungry and sad to round and overjoyed ----------
-const CAT_IMG = ['img/cat-1.jpg', 'img/cat-2.jpg', 'img/cat-3.jpg', 'img/cat-4.jpg', 'img/cat-5.jpg'];
+const CAT_IMG = ['img/cat-1.jpg', 'img/cat-2.jpg', 'img/cat-3.jpg', 'img/cat-4.jpg', 'img/cat-5.jpg', 'img/cat-6.jpg', 'img/cat-7.jpg'];
 const GIFTS = [[10, '🎀'], [25, '🔔'], [45, '🌼'], [60, '👑']];
-function catSVG(f, total, cls = '') {
-  // lessons today: 0 sad, 1-2 a bit better, 3-6 calm, 7-9 chubby and happy, 10+ fattest and overjoyed
-  const n = Math.round(f * 10), st = n < 1 ? 0 : n < 3 ? 1 : n < 7 ? 2 : n < 10 ? 3 : 4;
+function catSVG(n, total, cls = '') {
+  // lessons today: 0 sad, 1-2 a bit better, 3-6 calm, 7-9 chubby, 10-14 fattest and overjoyed, 15-19 overfed and lying down, 20+ time to rest
+  const st = n < 1 ? 0 : n < 3 ? 1 : n < 7 ? 2 : n < 10 ? 3 : n < 15 ? 4 : n < 20 ? 5 : 6;
   const gifts = GIFTS.filter(([t]) => total >= t).map(g => g[1]).join('');
-  return `<div class="catwrap ${cls}"><img class="cat" src="${CAT_IMG[st]}" alt="Кошка">${gifts ? `<div class="gifts">${gifts}</div>` : ''}</div>`;
+  return `<div class="catwrap ${cls}"><img class="cat" src="${CAT_IMG[st]}" alt="Кошка" onerror="this.onerror=null;this.src='img/cat-6.jpg'">${gifts ? `<div class="gifts">${gifts}</div>` : ''}</div>`;
 }
 // Treats rotate lesson by lesson.
 const FOODS = [
@@ -58,6 +58,8 @@ const FOODS = [
 ];
 const food = k => FOODS[((k % FOODS.length) + FOODS.length) % FOODS.length];
 function mood(n) {
+  if (n >= 20) return 'Пора отдохнуть от учёбы 😴 Мозгу нужен перерыв, чтобы новые слова лучше усвоились. Продолжим завтра!';
+  if (n >= 15) return 'Котик объелся и валяется без сил 😴 Ты учишься как чемпион! 🏆';
   if (n === 0) return 'Котик худой и голодный… 😿 Пройди урок — покорми его!';
   if (n < 3) return 'Уже лучше! Котик поел и ждёт ещё вкусненького 😋';
   if (n < 7) return 'Котик успокоился и округляется! 😺';
@@ -86,7 +88,7 @@ function home() {
   const noVoice = hasTTS && !csVoice ? '<div class="tip">🔇 Чешского голоса пока не видно. Если звук не чешский — установи чешский голос в настройках «Синтез речи» планшета.</div>' : '';
   app.innerHTML = `<section class="home">
     <div class="catcard">
-      ${catSVG(f, S.total)}
+      ${catSVG(n, S.total)}
       <p class="mood">${mood(n)}</p>
       <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🍽️ ${n} / ${GOAL} уроков сегодня</b></div>
       <p class="muted">Следующее угощение: ${food(n).e} ${food(n).n}</p>
@@ -146,7 +148,7 @@ function lesson(l) {
     app.innerHTML = `<section class="lesson">
       <div class="lhead"><button class="x" id="quit" aria-label="Выйти">✕</button>
       <div class="bar big"><i style="width:${solved.size / tasks.length * 100}%"></i></div>
-      <span class="mini">${catSVG(Math.min(before, GOAL) / GOAL, S.total)}</span></div>
+      <span class="mini">${catSVG(before, S.total)}</span></div>
       <div class="card">${inner}</div><div class="foot" id="foot">${foot}</div></section>`;
     $('#quit').onclick = () => { if (confirm('Выйти из урока? Прогресс урока не сохранится.')) home(); };
   };
@@ -247,8 +249,8 @@ function lesson(l) {
     const nl = nextLesson(l);
     app.innerHTML = `<section class="finish">
       <h1>${mistakes === 0 ? '🏆 Без ошибок!' : '🎉 Урок пройден!'}</h1>
-      <div class="catgrow">${catSVG(f, S.total, 'pop')}<div class="fishfly">${food(n - 1).e}</div></div>
-      <p class="mood">${`Ням! Котик ${food(n - 1).v} ${food(n - 1).e}. ` + (n === GOAL ? '🎊 10 уроков! Котик стал идеальным и пушистым!' : n > GOAL ? 'Он сыт и счастлив, а ты становишься ещё умнее! 💪' : `И потолстел! Ещё ${GOAL - n} до идеального кота.`)}</p>
+      <div class="catgrow">${catSVG(n, S.total, 'pop')}<div class="fishfly">${food(n - 1).e}</div></div>
+      <p class="mood">${`Ням! Котик ${food(n - 1).v} ${food(n - 1).e}. ` + (n === GOAL ? '🎊 10 уроков! Котик стал идеальным и пушистым!' : n >= 20 ? '🛌 '+'Пора отдохнуть от учёбы 😴 Мозгу нужен перерыв, чтобы новые слова лучше усвоились. Продолжим завтра!' : n === 15 ? '🏆 15 уроков! Котик так объелся, что лёг и не может встать 😴' : n > GOAL ? 'Он сыт и счастлив, а ты становишься ещё умнее! 💪' : `И потолстел! Ещё ${GOAL - n} до идеального кота.`)}</p>
       <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🍽️ ${n} / ${GOAL} сегодня</b></div>
       <div class="learned">${l.w.map(w => `<span>${esc(w[0])} — ${esc(w[1])}</span>`).join('')}</div>
       <p class="muted">⭐ +${xp} · ошибок: ${mistakes}${first ? '' : ' · повтор урока'}</p>
