@@ -102,3 +102,13 @@ main { max-width: 1100px; margin: 0 auto; padding: 1rem; padding-bottom: 3rem; }
   .foot.good { background: #20380f; color: #b9f28c; } .foot.bad { background: #401c1c; color: #ffb3b3; }
   .spk { background: #23364a; } .retry { background: #3d2e14; }
 }
+
+/* Cat pictures */
+.catwrap { position: relative; display: inline-block; background: #fff; border-radius: 22px; overflow: hidden; line-height: 0; }
+.catwrap .cat { width: 100%; max-width: 320px; height: auto; display: block; }
+.gifts { position: absolute; top: 8px; right: 10px; font-size: 1.6rem; line-height: 1; }
+.mini .catwrap { border-radius: 12px; }
+.mini .cat { width: 56px; }
+.mini .gifts { display: none; }
+.catwrap.pop { animation: pop .9s ease; }
+.catwrap.pop .cat { max-width: 360px; }
