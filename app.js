@@ -39,18 +39,19 @@ const spk = (text, cls = '') => `<button class="spk ${cls}" data-say="${esc(text
 app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { e.stopPropagation(); say(b.dataset.say, b.classList.contains('slow')); } });
 
 // ---------- Cat: 4 pictures of the real cat, from hungry and sad to round and overjoyed ----------
-const CAT_IMG = ['img/cat-1.jpg', 'img/cat-2.jpg', 'img/cat-3.jpg', 'img/cat-4.jpg'];
+const CAT_IMG = ['img/cat-1.jpg', 'img/cat-2.jpg', 'img/cat-3.jpg', 'img/cat-4.jpg', 'img/cat-5.jpg'];
 const GIFTS = [[10, '🎀'], [25, '🔔'], [45, '🌼'], [60, '👑']];
 function catSVG(f, total, cls = '') {
-  const st = f < 0.3 ? 0 : f < 0.6 ? 1 : f < 1 ? 2 : 3;
+  // lessons today: 0 sad, 1-2 a bit better, 3-6 calm, 7-9 chubby and happy, 10+ fattest and overjoyed
+  const n = Math.round(f * 10), st = n < 1 ? 0 : n < 3 ? 1 : n < 7 ? 2 : n < 10 ? 3 : 4;
   const gifts = GIFTS.filter(([t]) => total >= t).map(g => g[1]).join('');
   return `<div class="catwrap ${cls}"><img class="cat" src="${CAT_IMG[st]}" alt="Кошка">${gifts ? `<div class="gifts">${gifts}</div>` : ''}</div>`;
 }
 function mood(n) {
   if (n === 0) return 'Котик худой и голодный… 😿 Пройди урок — покорми его рыбкой!';
-  if (n < 4) return 'Уже лучше! Котик ест рыбку и ждёт ещё 🐟';
-  if (n < 7) return 'Котик повеселел и округлился! 😺';
-  if (n < GOAL) return `Почти круглый! Ещё ${GOAL - n} — и будет идеальный кот!`;
+  if (n < 3) return 'Уже лучше! Котик ест рыбку и ждёт ещё 🐟';
+  if (n < 7) return 'Котик успокоился и округляется! 😺';
+  if (n < GOAL) return `Котик упитанный и довольный! Ещё ${GOAL - n} — и будет идеальный кот!`;
   return 'Идеальный пушистый кот! Ты молодец! 🎉 Можно учить дальше.';
 }
 const nextGift = t => t < 10 ? `🎀 бантик через ${10 - t}` : t < 25 ? `🔔 колокольчик через ${25 - t}` : t < 45 ? `🌼 цветок через ${45 - t}` : t < 60 ? `👑 корона через ${60 - t}` : '👑 все украшения собраны!';
