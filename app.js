@@ -47,9 +47,19 @@ function catSVG(f, total, cls = '') {
   const gifts = GIFTS.filter(([t]) => total >= t).map(g => g[1]).join('');
   return `<div class="catwrap ${cls}"><img class="cat" src="${CAT_IMG[st]}" alt="Кошка">${gifts ? `<div class="gifts">${gifts}</div>` : ''}</div>`;
 }
+// Treats rotate lesson by lesson.
+const FOODS = [
+  { e: '🐟', n: 'рыбка', v: 'съел рыбку' },
+  { e: '🥓', n: 'колбаска', v: 'съел колбаску' },
+  { e: '🥫', n: 'паштет', v: 'съел паштет' },
+  { e: '🍖', n: 'котлетка', v: 'съел котлетку' },
+  { e: '🌭', n: 'сосиска', v: 'съел сосиску' },
+  { e: '🥛', n: 'молочко', v: 'выпил молочко' },
+];
+const food = k => FOODS[((k % FOODS.length) + FOODS.length) % FOODS.length];
 function mood(n) {
-  if (n === 0) return 'Котик худой и голодный… 😿 Пройди урок — покорми его рыбкой!';
-  if (n < 3) return 'Уже лучше! Котик ест рыбку и ждёт ещё 🐟';
+  if (n === 0) return 'Котик худой и голодный… 😿 Пройди урок — покорми его!';
+  if (n < 3) return 'Уже лучше! Котик поел и ждёт ещё вкусненького 😋';
   if (n < 7) return 'Котик успокоился и округляется! 😺';
   if (n < GOAL) return `Котик упитанный и довольный! Ещё ${GOAL - n} — и будет идеальный кот!`;
   return 'Идеальный пушистый кот! Ты молодец! 🎉 Можно учить дальше.';
@@ -78,7 +88,8 @@ function home() {
     <div class="catcard">
       ${catSVG(f, S.total)}
       <p class="mood">${mood(n)}</p>
-      <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🐟 ${n} / ${GOAL} уроков сегодня</b></div>
+      <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🍽️ ${n} / ${GOAL} уроков сегодня</b></div>
+      <p class="muted">Следующее угощение: ${food(n).e} ${food(n).n}</p>
       <p class="muted">Всего уроков: ${S.total} · ${nextGift(S.total)}</p>
       ${install}${noVoice}
     </div>
@@ -157,7 +168,7 @@ function lesson(l) {
     $('.bar.big i').style.width = solved.size / tasks.length * 100 + '%';
     $('#go').onclick = next; $('#go').focus();
   }
-  const praises = ['Отлично! 😺', 'Мяу, верно! 🐾', 'Супер! 🐟', 'Правильно! ✨', 'Výborně! 👏'];
+  const praises = ['Отлично! 😺', 'Мяу, верно! 🐾', 'Супер! 😻', 'Правильно! ✨', 'Výborně! 👏'];
   const pickPraise = () => praises[Math.random() * praises.length | 0];
   const retryTag = t => t.retry ? '<div class="retry">🔁 Ещё раз</div>' : '';
 
@@ -236,9 +247,9 @@ function lesson(l) {
     const nl = nextLesson(l);
     app.innerHTML = `<section class="finish">
       <h1>${mistakes === 0 ? '🏆 Без ошибок!' : '🎉 Урок пройден!'}</h1>
-      <div class="catgrow">${catSVG(f, S.total, 'pop')}<div class="fishfly">🐟</div></div>
-      <p class="mood">${n === GOAL ? '🎊 10 уроков! Котик стал идеальным и пушистым!' : n > GOAL ? 'Котик сыт и счастлив, а ты становишься ещё умнее! 💪' : `Котик съел рыбку и потолстел! Ещё ${GOAL - n} до идеального кота.`}</p>
-      <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🐟 ${n} / ${GOAL} сегодня</b></div>
+      <div class="catgrow">${catSVG(f, S.total, 'pop')}<div class="fishfly">${food(n - 1).e}</div></div>
+      <p class="mood">${`Ням! Котик ${food(n - 1).v} ${food(n - 1).e}. ` + (n === GOAL ? '🎊 10 уроков! Котик стал идеальным и пушистым!' : n > GOAL ? 'Он сыт и счастлив, а ты становишься ещё умнее! 💪' : `И потолстел! Ещё ${GOAL - n} до идеального кота.`)}</p>
+      <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🍽️ ${n} / ${GOAL} сегодня</b></div>
       <div class="learned">${l.w.map(w => `<span>${esc(w[0])} — ${esc(w[1])}</span>`).join('')}</div>
       <p class="muted">⭐ +${xp} · ошибок: ${mistakes}${first ? '' : ' · повтор урока'}</p>
       <div class="row">${nl ? '<button class="btn" id="nextL">Следующий урок →</button>' : ''}<button class="btn ghost" id="homeL">На главную</button></div>
