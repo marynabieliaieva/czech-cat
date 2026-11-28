@@ -98,19 +98,35 @@ function catSVG(f, total, cls = '') {
   // light rings around the eyes, muzzle and chin
   s += `<g fill="${C.light}"><ellipse cx="${cx - 13}" cy="${ey}" rx="12" ry="8"/><ellipse cx="${cx + 13}" cy="${ey}" rx="12" ry="8"/>
     <ellipse cx="${cx - 7}" cy="${ey + 17}" rx="${9 + f}" ry="7"/><ellipse cx="${cx + 7}" cy="${ey + 17}" rx="${9 + f}" ry="7"/><ellipse cx="${cx}" cy="${ey + 25}" rx="7" ry="4.5"/></g>`;
-  // eyes: almond, green-gold, slit pupils, dark liner
+  // mood: 0 sad and scared, 1 calm, 2 happy, 3 overjoyed
+  const md = f < 0.3 ? 0 : f < 0.6 ? 1 : f < 0.9 ? 2 : 3;
   for (const m of [1, -1]) {
     const ex = cx - 13 * m;
-    const almond = `M ${ex - 9 * m} ${ey - 2} Q ${ex} ${ey - 9} ${ex + 8 * m} ${ey + 1} Q ${ex} ${ey + 7} ${ex - 9 * m} ${ey - 2} Z`;
+    if (md === 3) { s += `<path d="M ${ex - 9 * m} ${ey + 2} Q ${ex} ${ey - 9} ${ex + 9 * m} ${ey + 2}" stroke="${C.spot}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`; continue; }
+    const almond = md === 0
+      ? `M ${ex - 10 * m} ${ey - 1} Q ${ex} ${ey - 13} ${ex + 9 * m} ${ey} Q ${ex} ${ey + 10} ${ex - 10 * m} ${ey - 1} Z`
+      : `M ${ex - 9 * m} ${ey - 2} Q ${ex} ${ey - 10} ${ex + 8 * m} ${ey + 1} Q ${ex} ${ey + 7} ${ex - 9 * m} ${ey - 2} Z`;
     s += `<path d="${almond}" fill="url(#${id}e)" stroke="${C.spot}" stroke-width="1.8"/>`;
-    s += `<ellipse cx="${ex}" cy="${ey - .5}" rx="${f < 0.3 ? 3.4 : 2.2 + f}" ry="5.2" fill="#111"/><circle cx="${ex + 2 * m * -1 + 1}" cy="${ey - 3}" r="1.4" fill="#fff"/>`;
-    if (f < 0.3) s += `<path d="M ${ex - 10 * m} ${ey - 10} L ${ex + 10 * m} ${ey - 10} L ${ex + 10 * m} ${ey - 2} Q ${ex} ${ey + 1} ${ex - 10 * m} ${ey - 4} Z" fill="${C.base}"/><path d="M ${ex - 9 * m} ${ey - 3} Q ${ex} ${ey} ${ex + 9 * m} ${ey - 1}" stroke="${C.spot}" stroke-width="1.8" fill="none"/>`;
-    else if (f >= 0.8) s += `<path d="M ${ex - 10 * m} ${ey - 11} L ${ex + 10 * m} ${ey - 11} L ${ex + 10 * m} ${ey + 1} Q ${ex} ${ey - 5} ${ex - 10 * m} ${ey - 1} Z" fill="${C.base}"/><path d="M ${ex - 9 * m} ${ey - 1} Q ${ex} ${ey - 5} ${ex + 9 * m} ${ey + 1}" stroke="${C.spot}" stroke-width="1.8" fill="none"/>`;
+    const pr = [4.8, 2.6, 3.6][md], py = md === 0 ? ey + 1 : ey - .5;
+    s += `<ellipse cx="${ex}" cy="${py}" rx="${pr}" ry="${md === 0 ? 5.8 : 5.2}" fill="#111"/>`;
+    s += `<circle cx="${ex - 1.5}" cy="${py - 2.5}" r="${md === 1 ? 1.4 : 2}" fill="#fff"/>` + (md !== 1 ? `<circle cx="${ex + 2}" cy="${py + 2}" r="1" fill="#fff"/>` : '');
+    if (md === 0) {
+      // lid droops at the outer corner, inner "brow" raised: worried, not angry
+      s += `<path d="M ${ex - 11 * m} ${ey - 14} L ${ex + 10 * m} ${ey - 14} L ${ex + 10 * m} ${ey - 9} Q ${ex} ${ey - 9} ${ex - 11 * m} ${ey - 2} Z" fill="${C.light}"/>`;
+      s += `<path d="M ${ex - 10 * m} ${ey - 2} Q ${ex} ${ey - 8.5} ${ex + 9 * m} ${ey - 8.5}" stroke="${C.spot}" stroke-width="1.6" fill="none"/>`;
+      s += `<path d="M ${ex - 7 * m} ${ey - 13} Q ${ex} ${ey - 15} ${ex + 6 * m} ${ey - 19}" stroke="${C.spot}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"/>`;
+    }
+    if (md === 2) s += `<path d="M ${ex - 11 * m} ${ey + 1} Q ${ex} ${ey - 2} ${ex + 10 * m} ${ey + 2} L ${ex + 10 * m} ${ey + 9} L ${ex - 11 * m} ${ey + 9} Z" fill="${C.light}"/>`;
   }
-  if (f < 0.3) s += `<path d="M ${cx - 17} ${ey + 6} q -3 6 0 9 q 3 -3 0 -9" fill="#8fd0ff" opacity=".9"/>`;
+  if (md === 0) s += `<path d="M ${cx - 20} ${ey + 7} q -3 6 0 9 q 3 -3 0 -9" fill="#8fd0ff"/><path d="M ${cx + 22} ${ey + 8} q -2.5 5 0 7.5 q 2.5 -2.5 0 -7.5" fill="#8fd0ff" opacity=".8"/>`;
   // nose, mouth, whisker pads, whiskers
   s += `<path d="M ${cx - 5} ${ey + 10} L ${cx + 5} ${ey + 10} Q ${cx + 5} ${ey + 13} ${cx} ${ey + 16} Q ${cx - 5} ${ey + 13} ${cx - 5} ${ey + 10} Z" fill="${C.nose}" stroke="${C.spot}" stroke-width="1.2"/>`;
-  s += `<path d="M ${cx} ${ey + 16} v 3 M ${cx} ${ey + 19} q -3 ${f < 0.3 ? 2 : 4} -7 ${f < 0.3 ? 4 : 3} M ${cx} ${ey + 19} q 3 ${f < 0.3 ? 2 : 4} 7 ${f < 0.3 ? 4 : 3}" stroke="${C.spot}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  const ln = `stroke="${C.spot}" stroke-width="1.6" stroke-linecap="round"`;
+  s += `<path d="M ${cx} ${ey + 16} v 3" ${ln}/>`;
+  if (md === 0) s += `<path d="M ${cx - 7} ${ey + 25} Q ${cx - 4} ${ey + 19} ${cx} ${ey + 19} Q ${cx + 4} ${ey + 19} ${cx + 7} ${ey + 25}" ${ln} fill="none"/><ellipse cx="${cx}" cy="${ey + 23}" rx="2" ry="2.4" fill="#5a2020"/>`;
+  if (md === 1) s += `<path d="M ${cx} ${ey + 19} q -3 4 -7 3 M ${cx} ${ey + 19} q 3 4 7 3" ${ln} fill="none"/>`;
+  if (md === 2) s += `<path d="M ${cx - 5} ${ey + 21} Q ${cx} ${ey + 28} ${cx + 5} ${ey + 21} Z" fill="#5a2020"/><path d="M ${cx} ${ey + 19} q -4 6 -10 1 M ${cx} ${ey + 19} q 4 6 10 1" ${ln} fill="none"/>`;
+  if (md === 3) s += `<path d="M ${cx - 10} ${ey + 20} Q ${cx} ${ey + 36} ${cx + 10} ${ey + 20} Q ${cx} ${ey + 23} ${cx - 10} ${ey + 20} Z" fill="#5a2020"/><ellipse cx="${cx}" cy="${ey + 29}" rx="5" ry="3.2" fill="#ff8fa3"/><path d="M ${cx - 10} ${ey + 20} q -2 -3 -5 -2 M ${cx + 10} ${ey + 20} q 2 -3 5 -2" ${ln} fill="none"/>`;
   s += `<g fill="${C.spot}" opacity=".55">${[[-9, 15], [-12, 18], [-8, 20], [9, 15], [12, 18], [8, 20]].map(([x, y]) => `<circle cx="${cx + x}" cy="${ey + y}" r=".9"/>`).join('')}</g>`;
   s += `<g stroke="${C.wh}" stroke-width="1.1" stroke-linecap="round"><path d="M ${cx - 14} ${ey + 16} q -16 -5 -32 -4 M ${cx - 14} ${ey + 19} q -16 0 -32 4 M ${cx - 13} ${ey + 21} q -14 3 -28 10 M ${cx + 14} ${ey + 16} q 16 -5 32 -4 M ${cx + 14} ${ey + 19} q 16 0 32 4 M ${cx + 13} ${ey + 21} q 14 3 28 10"/></g>`;
   // accessories earned over time
