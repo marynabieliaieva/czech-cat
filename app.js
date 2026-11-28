@@ -38,50 +38,86 @@ function say(text, slow) {
 const spk = (text, cls = '') => `<button class="spk ${cls}" data-say="${esc(text.replace(/\*/g, ''))}" aria-label="Послушать">🔊</button>`;
 app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) { e.stopPropagation(); say(b.dataset.say, b.classList.contains('slow')); } });
 
-// ---------- Cat ----------
-const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-const mix = (a, b, t) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+// ---------- Cat (Ocicat: tawny with dark spots; colors never change, only body shape and mood) ----------
+let uid = 0;
+const C = { base: '#c4894a', light: '#eed6ad', dark: '#8a5528', spot: '#22140b', eye1: '#c8d24c', eye2: '#d49a28', nose: '#b0574c', ear: '#e3b29b', wh: '#f6efe3' };
 function catSVG(f, total, cls = '') {
-  const fur = mix('#a8a29c', '#ff9f1c', f), dark = mix('#77716c', '#e07b00', f), belly = mix('#cfcac5', '#ffe3b5', f);
-  const brx = 24 + 46 * f, bry = 36 + 12 * f, by = 142, hr = 30 + 6 * f, hy = 80;
-  const droop = Math.max(0, 1 - f / 0.4) * 32;
-  const tailEnd = f < 0.3 ? `${100 + brx + 28} ${by + 40}` : `${100 + brx + 26} ${by - 40}`;
-  let s = `<svg class="cat ${cls}" viewBox="0 0 220 210" role="img" aria-label="Котик">`;
-  s += `<ellipse cx="105" cy="${by + bry + 6}" rx="${brx + 20}" ry="7" fill="#000" opacity=".12"/>`;
-  s += `<path d="M ${100 + brx - 8} ${by + 22} Q ${100 + brx + 40} ${by + 20} ${tailEnd}" stroke="${fur}" stroke-width="${5 + 9 * f}" fill="none" stroke-linecap="round"/>`;
-  s += `<ellipse cx="100" cy="${by}" rx="${brx}" ry="${bry}" fill="${fur}"/>`;
-  s += `<ellipse cx="100" cy="${by + 8}" rx="${brx * 0.58}" ry="${bry * 0.7}" fill="${belly}"/>`;
-  if (f < 0.25) for (let k = 0; k < 3; k++) { const y = by - 10 + k * 9; s += `<path d="M ${100 - brx + 6} ${y} q 8 -3 14 0 M ${100 + brx - 6} ${y} q -8 -3 -14 0" stroke="${dark}" stroke-width="2" fill="none" opacity=".7"/>`; }
-  if (f < 0.45) { const o = ((0.45 - f) * 2).toFixed(2); s += `<g fill="${dark}" opacity="${o}"><ellipse cx="${100 - brx * 0.5}" cy="${by - 14}" rx="7" ry="5"/><ellipse cx="${100 + brx * 0.45}" cy="${by + 16}" rx="6" ry="4"/><ellipse cx="88" cy="${hy - 18}" rx="5" ry="3"/></g>`; }
-  if (f > 0.5) s += `<g stroke="${dark}" stroke-width="4" stroke-linecap="round" opacity=".55"><path d="M ${100 - brx + 4} ${by - 8} h 12 M ${100 - brx + 2} ${by + 6} h 12 M ${100 + brx - 4} ${by - 8} h -12 M ${100 + brx - 2} ${by + 6} h -12"/></g>`;
-  s += `<ellipse cx="${100 - 12 - f * 12}" cy="${by + bry - 4}" rx="${10 + 4 * f}" ry="7" fill="${fur}"/><ellipse cx="${100 + 12 + f * 12}" cy="${by + bry - 4}" rx="${10 + 4 * f}" ry="7" fill="${fur}"/>`;
-  if (total >= 25) s += `<rect x="72" y="${hy + hr - 6}" width="56" height="9" rx="4.5" fill="#e63946"/><circle cx="100" cy="${hy + hr + 7}" r="6" fill="#ffd166" stroke="#c99a00"/>`;
-  // ears
-  s += `<g transform="rotate(${-droop} 80 ${hy - 20})"><polygon points="68,${hy - 12} 74,${hy - 50} 96,${hy - 28}" fill="${fur}"/><polygon points="73,${hy - 18} 76,${hy - 40} 89,${hy - 27}" fill="#f4a7b9"/></g>`;
-  s += `<g transform="rotate(${droop} 120 ${hy - 20})"><polygon points="132,${hy - 12} 126,${hy - 50} 104,${hy - 28}" fill="${fur}"/><polygon points="127,${hy - 18} 124,${hy - 40} 111,${hy - 27}" fill="#f4a7b9"/></g>`;
-  s += `<circle cx="100" cy="${hy}" r="${hr}" fill="${fur}"/>`;
-  if (f > 0.5) s += `<g stroke="${dark}" stroke-width="3.5" stroke-linecap="round" opacity=".55"><path d="M 92 ${hy - hr + 4} v 10 M 100 ${hy - hr + 2} v 12 M 108 ${hy - hr + 4} v 10"/></g>`;
-  // eyes
-  const ey = hy - 2;
-  if (f < 0.3) {
-    s += `<g fill="#3a3a3a"><ellipse cx="88" cy="${ey + 2}" rx="4" ry="3"/><ellipse cx="112" cy="${ey + 2}" rx="4" ry="3"/></g>`;
-    s += `<path d="M 81 ${ey - 9} L 93 ${ey - 5} M 119 ${ey - 9} L 107 ${ey - 5}" stroke="#3a3a3a" stroke-width="2.5" stroke-linecap="round" transform="scale(1 1)"/>`;
-    s += `<path d="M 86 ${ey + 7} q -3 6 0 9 q 3 -3 0 -9" fill="#6ec1ff"/>`;
-  } else if (f < 0.8) {
-    s += `<g><circle cx="88" cy="${ey}" r="6.5" fill="#2d2d2d"/><circle cx="112" cy="${ey}" r="6.5" fill="#2d2d2d"/><circle cx="90" cy="${ey - 2}" r="2.2" fill="#fff"/><circle cx="114" cy="${ey - 2}" r="2.2" fill="#fff"/></g>`;
-  } else {
-    s += `<path d="M 81 ${ey + 2} Q 88 ${ey - 8} 95 ${ey + 2} M 105 ${ey + 2} Q 112 ${ey - 8} 119 ${ey + 2}" stroke="#2d2d2d" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  const id = 'k' + (++uid), cx = 100;
+  const brx = 26 + 44 * f, bry = 40 + 10 * f, by = 140, hr = 31 + 5 * f, hy = 78, ey = hy - 1;
+  const droop = Math.max(0, 1 - f / 0.4) * 28;
+  const tw = 7 + 7 * f;
+  const tailEnd = f < 0.3 ? [cx + brx + 44, by + bry] : [cx + brx + 30, by - 38];
+  const tailD = `M ${cx + brx - 12} ${by + bry - 10} Q ${cx + brx + 52} ${by + 18} ${tailEnd[0]} ${tailEnd[1]}`;
+  let s = `<svg class="cat ${cls}" viewBox="0 0 220 210" role="img" aria-label="Кошка оцикет"><defs>
+    <radialGradient id="${id}b" cx="50%" cy="68%" r="62%"><stop offset="0" stop-color="${C.light}"/><stop offset=".55" stop-color="${C.base}"/><stop offset="1" stop-color="${C.dark}"/></radialGradient>
+    <radialGradient id="${id}h" cx="50%" cy="62%" r="60%"><stop offset="0" stop-color="${C.light}"/><stop offset=".6" stop-color="${C.base}"/><stop offset="1" stop-color="${C.dark}"/></radialGradient>
+    <radialGradient id="${id}e" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="${C.eye1}"/><stop offset="1" stop-color="${C.eye2}"/></radialGradient>
+    <linearGradient id="${id}l" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.base}"/><stop offset="1" stop-color="${C.light}"/></linearGradient>
+    <clipPath id="${id}c"><ellipse cx="${cx}" cy="${by}" rx="${brx}" ry="${bry}"/></clipPath></defs>`;
+  s += `<ellipse cx="${cx + 8}" cy="${by + bry + 5}" rx="${brx + 30}" ry="7" fill="#000" opacity=".13"/>`;
+  // tail with dark rings and a dark tip
+  s += `<path d="${tailD}" stroke="${C.base}" stroke-width="${tw}" fill="none" stroke-linecap="round"/>`;
+  s += `<path d="${tailD}" stroke="${C.spot}" stroke-width="${tw - 1}" fill="none" stroke-dasharray="5 8" opacity=".85"/>`;
+  s += `<circle cx="${tailEnd[0]}" cy="${tailEnd[1]}" r="${tw / 2}" fill="${C.spot}"/>`;
+  // body + spots
+  s += `<ellipse cx="${cx}" cy="${by}" rx="${brx}" ry="${bry}" fill="url(#${id}b)"/>`;
+  s += `<g clip-path="url(#${id}c)">`;
+  const spots = [[-.62, -.55, 1], [-.22, -.7, 1], [.22, -.66, 1], [.62, -.5, 1], [-.82, -.1, 1], [-.48, -.18, 1.35, 1], [.0, -.3, .9], [.46, -.15, 1.35, 1], [.84, .05, 1], [-.7, .38, 1], [-.36, .5, .9], [.4, .48, .9], [.74, .4, 1]];
+  for (const [u, v, k, ring] of spots) {
+    const x = cx + u * brx * .92, y = by + v * bry * .92, rx = (4.5 + 3 * f) * k, ry = (3.2 + 2 * f) * k, rot = u * 35;
+    s += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})" fill="${C.spot}" opacity=".88"/>`;
+    if (ring) s += `<ellipse cx="${x}" cy="${y}" rx="${rx * .5}" ry="${ry * .5}" transform="rotate(${rot} ${x} ${y})" fill="${C.base}"/>`;
   }
-  if (f > 0.6) s += `<ellipse cx="80" cy="${ey + 12}" rx="7" ry="4" fill="#ff7b9c" opacity=".45"/><ellipse cx="120" cy="${ey + 12}" rx="7" ry="4" fill="#ff7b9c" opacity=".45"/>`;
-  s += `<polygon points="96,${ey + 10} 104,${ey + 10} 100,${ey + 15}" fill="#e8708a"/>`;
-  s += f < 0.3
-    ? `<path d="M 93 ${ey + 23} Q 100 ${ey + 17} 107 ${ey + 23}" stroke="#3a3a3a" stroke-width="2" fill="none"/>`
-    : `<path d="M 92 ${ey + 17} Q 96 ${ey + 22} 100 ${ey + 16} Q 104 ${ey + 22} 108 ${ey + 17}" stroke="#3a3a3a" stroke-width="2" fill="none"/>`;
-  s += `<g stroke="#555" stroke-width="1.3" opacity=".7"><path d="M 78 ${ey + 13} l -22 -4 M 78 ${ey + 17} l -22 3 M 122 ${ey + 13} l 22 -4 M 122 ${ey + 17} l 22 3"/></g>`;
-  if (total >= 10) s += `<g transform="translate(124 ${hy - 26})"><polygon points="0,0 -11,-8 -11,8" fill="#ff5d8f"/><polygon points="0,0 11,-8 11,8" fill="#ff5d8f"/><circle r="4" fill="#ff8fb1"/></g>`;
-  if (total >= 45) s += `<g transform="translate(74 ${hy - 28})">${[0, 72, 144, 216, 288].map(a => `<circle cx="${Math.cos(a * Math.PI / 180) * 6}" cy="${Math.sin(a * Math.PI / 180) * 6}" r="4.5" fill="#fff"/>`).join('')}<circle r="3.5" fill="#ffd166"/></g>`;
+  s += `<ellipse cx="${cx}" cy="${by + 12}" rx="${brx * .42}" ry="${bry * .6}" fill="${C.light}" opacity=".85"/>`;
+  s += `<g fill="${C.spot}" opacity=".6"><circle cx="${cx - 7}" cy="${by + 6}" r="2"/><circle cx="${cx + 7}" cy="${by + 10}" r="2"/><circle cx="${cx - 4}" cy="${by + 22}" r="1.8"/><circle cx="${cx + 6}" cy="${by + 28}" r="1.8"/></g>`;
+  if (f < 0.3) { const o = ((0.3 - f) * 2.6).toFixed(2); for (let k = 0; k < 4; k++) { const y = by - 14 + k * 8; s += `<path d="M ${cx - brx + 4} ${y} q 9 -4 16 -1 M ${cx + brx - 4} ${y} q -9 -4 -16 -1" stroke="${C.dark}" stroke-width="2" fill="none" opacity="${o}"/>`; } }
+  s += `</g>`;
+  // front legs with dark bracelets
+  const lw = 11 + 8 * f;
+  for (const lx of [cx - 9 - 9 * f, cx + 9 + 9 * f]) {
+    s += `<rect x="${lx - lw / 2}" y="${by - 4}" width="${lw}" height="${bry + 6}" rx="${lw / 2}" fill="url(#${id}l)"/>`;
+    for (let k = 0; k < 3; k++) s += `<path d="M ${lx - lw / 2 + 1} ${by + bry * .45 + k * 8} q ${lw / 2 - 1} 3 ${lw - 2} 0" stroke="${C.spot}" stroke-width="2.2" fill="none" opacity=".8"/>`;
+    s += `<ellipse cx="${lx}" cy="${by + bry}" rx="${lw / 2 + 2}" ry="5" fill="${C.light}"/>`;
+  }
+  if (total >= 25) s += `<rect x="72" y="${hy + hr - 7}" width="56" height="9" rx="4.5" fill="#e63946"/><circle cx="100" cy="${hy + hr + 6}" r="6" fill="#ffd166" stroke="#c99a00"/>`;
+  else s += `<path d="M ${cx - 22} ${hy + hr - 6} Q ${cx} ${hy + hr + 6} ${cx + 22} ${hy + hr - 6}" stroke="${C.spot}" stroke-width="3" fill="none" stroke-dasharray="7 4" opacity=".8"/>`;
+  // big ears with dark tips
+  const ear = (m) => `<path d="M ${cx - 34 * m} ${hy - 10} Q ${cx - 38 * m} ${hy - 56} ${cx - 27 * m} ${hy - 60} Q ${cx - 12 * m} ${hy - 44} ${cx - 4 * m} ${hy - 26} Z" fill="${C.base}" stroke="${C.dark}" stroke-width="1"/>
+    <path d="M ${cx - 30 * m} ${hy - 16} Q ${cx - 32 * m} ${hy - 48} ${cx - 26 * m} ${hy - 51} Q ${cx - 15 * m} ${hy - 39} ${cx - 10 * m} ${hy - 26} Z" fill="${C.ear}"/>
+    <path d="M ${cx - 28 * m} ${hy - 22} l ${4 * m} -10 M ${cx - 24 * m} ${hy - 20} l ${3 * m} -12 M ${cx - 20 * m} ${hy - 20} l ${1 * m} -10" stroke="${C.wh}" stroke-width="1.2"/>
+    <path d="M ${cx - 32 * m} ${hy - 52} Q ${cx - 30 * m} ${hy - 61} ${cx - 27 * m} ${hy - 60} Q ${cx - 24 * m} ${hy - 57} ${cx - 23 * m} ${hy - 53} Z" fill="${C.spot}"/>`;
+  s += `<g transform="rotate(${-droop} ${cx - 20} ${hy - 22})">${ear(1)}</g><g transform="rotate(${droop} ${cx + 20} ${hy - 22})">${ear(-1)}</g>`;
+  // head
+  s += `<ellipse cx="${cx}" cy="${hy}" rx="${hr * 1.05 + 3 * f}" ry="${hr * .92}" fill="url(#${id}h)"/>`;
+  // forehead "M" and stripes, spots on the crown
+  s += `<g stroke="${C.spot}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85">
+    <path d="M ${cx - 12} ${ey - 12} l 4 -9 l 4 7 l 4 -7 l 4 7 l 4 -7 l 4 9"/>
+    <path d="M ${cx - 4} ${ey - 24} v -5 M ${cx + 4} ${ey - 24} v -5 M ${cx} ${ey - 22} v -6"/>
+    <path d="M ${cx - 22} ${ey + 1} q -7 2 -12 8 M ${cx + 22} ${ey + 1} q 7 2 12 8 M ${cx - 20} ${ey + 8} q -5 2 -9 6 M ${cx + 20} ${ey + 8} q 5 2 9 6"/></g>`;
+  s += `<g fill="${C.spot}" opacity=".7"><circle cx="${cx - 18}" cy="${hy - hr + 10}" r="2.4"/><circle cx="${cx + 18}" cy="${hy - hr + 10}" r="2.4"/></g>`;
+  // light rings around the eyes, muzzle and chin
+  s += `<g fill="${C.light}"><ellipse cx="${cx - 13}" cy="${ey}" rx="12" ry="8"/><ellipse cx="${cx + 13}" cy="${ey}" rx="12" ry="8"/>
+    <ellipse cx="${cx - 7}" cy="${ey + 17}" rx="${9 + f}" ry="7"/><ellipse cx="${cx + 7}" cy="${ey + 17}" rx="${9 + f}" ry="7"/><ellipse cx="${cx}" cy="${ey + 25}" rx="7" ry="4.5"/></g>`;
+  // eyes: almond, green-gold, slit pupils, dark liner
+  for (const m of [1, -1]) {
+    const ex = cx - 13 * m;
+    const almond = `M ${ex - 9 * m} ${ey - 2} Q ${ex} ${ey - 9} ${ex + 8 * m} ${ey + 1} Q ${ex} ${ey + 7} ${ex - 9 * m} ${ey - 2} Z`;
+    s += `<path d="${almond}" fill="url(#${id}e)" stroke="${C.spot}" stroke-width="1.8"/>`;
+    s += `<ellipse cx="${ex}" cy="${ey - .5}" rx="${f < 0.3 ? 3.4 : 2.2 + f}" ry="5.2" fill="#111"/><circle cx="${ex + 2 * m * -1 + 1}" cy="${ey - 3}" r="1.4" fill="#fff"/>`;
+    if (f < 0.3) s += `<path d="M ${ex - 10 * m} ${ey - 10} L ${ex + 10 * m} ${ey - 10} L ${ex + 10 * m} ${ey - 2} Q ${ex} ${ey + 1} ${ex - 10 * m} ${ey - 4} Z" fill="${C.base}"/><path d="M ${ex - 9 * m} ${ey - 3} Q ${ex} ${ey} ${ex + 9 * m} ${ey - 1}" stroke="${C.spot}" stroke-width="1.8" fill="none"/>`;
+    else if (f >= 0.8) s += `<path d="M ${ex - 10 * m} ${ey - 11} L ${ex + 10 * m} ${ey - 11} L ${ex + 10 * m} ${ey + 1} Q ${ex} ${ey - 5} ${ex - 10 * m} ${ey - 1} Z" fill="${C.base}"/><path d="M ${ex - 9 * m} ${ey - 1} Q ${ex} ${ey - 5} ${ex + 9 * m} ${ey + 1}" stroke="${C.spot}" stroke-width="1.8" fill="none"/>`;
+  }
+  if (f < 0.3) s += `<path d="M ${cx - 17} ${ey + 6} q -3 6 0 9 q 3 -3 0 -9" fill="#8fd0ff" opacity=".9"/>`;
+  // nose, mouth, whisker pads, whiskers
+  s += `<path d="M ${cx - 5} ${ey + 10} L ${cx + 5} ${ey + 10} Q ${cx + 5} ${ey + 13} ${cx} ${ey + 16} Q ${cx - 5} ${ey + 13} ${cx - 5} ${ey + 10} Z" fill="${C.nose}" stroke="${C.spot}" stroke-width="1.2"/>`;
+  s += `<path d="M ${cx} ${ey + 16} v 3 M ${cx} ${ey + 19} q -3 ${f < 0.3 ? 2 : 4} -7 ${f < 0.3 ? 4 : 3} M ${cx} ${ey + 19} q 3 ${f < 0.3 ? 2 : 4} 7 ${f < 0.3 ? 4 : 3}" stroke="${C.spot}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+  s += `<g fill="${C.spot}" opacity=".55">${[[-9, 15], [-12, 18], [-8, 20], [9, 15], [12, 18], [8, 20]].map(([x, y]) => `<circle cx="${cx + x}" cy="${ey + y}" r=".9"/>`).join('')}</g>`;
+  s += `<g stroke="${C.wh}" stroke-width="1.1" stroke-linecap="round"><path d="M ${cx - 14} ${ey + 16} q -16 -5 -32 -4 M ${cx - 14} ${ey + 19} q -16 0 -32 4 M ${cx - 13} ${ey + 21} q -14 3 -28 10 M ${cx + 14} ${ey + 16} q 16 -5 32 -4 M ${cx + 14} ${ey + 19} q 16 0 32 4 M ${cx + 13} ${ey + 21} q 14 3 28 10"/></g>`;
+  // accessories earned over time
+  if (total >= 10) s += `<g transform="translate(125 ${hy - 30})"><polygon points="0,0 -11,-8 -11,8" fill="#ff5d8f"/><polygon points="0,0 11,-8 11,8" fill="#ff5d8f"/><circle r="4" fill="#ff8fb1"/></g>`;
+  if (total >= 45) s += `<g transform="translate(74 ${hy - 32})">${[0, 72, 144, 216, 288].map(a => `<circle cx="${Math.cos(a * Math.PI / 180) * 6}" cy="${Math.sin(a * Math.PI / 180) * 6}" r="4.5" fill="#fff"/>`).join('')}<circle r="3.5" fill="#ffd166"/></g>`;
   if (total >= 60) s += `<polygon points="84,${hy - hr - 2} 84,${hy - hr - 20} 92,${hy - hr - 10} 100,${hy - hr - 24} 108,${hy - hr - 10} 116,${hy - hr - 20} 116,${hy - hr - 2}" fill="#ffd166" stroke="#c99a00" stroke-width="1.5"/>`;
-  if (f >= 1) s += `<g fill="#ffd166">${[[30, 40], [190, 50], [20, 150], [200, 140]].map(([x, y]) => `<path d="M ${x} ${y - 9} L ${x + 3} ${y - 3} L ${x + 9} ${y} L ${x + 3} ${y + 3} L ${x} ${y + 9} L ${x - 3} ${y + 3} L ${x - 9} ${y} L ${x - 3} ${y - 3} Z"/>`).join('')}</g>`;
+  if (f >= 1) s += `<g fill="#ffd166">${[[24, 40], [196, 50], [18, 150], [204, 120]].map(([x, y]) => `<path d="M ${x} ${y - 9} L ${x + 3} ${y - 3} L ${x + 9} ${y} L ${x + 3} ${y + 3} L ${x} ${y + 9} L ${x - 3} ${y + 3} L ${x - 9} ${y} L ${x - 3} ${y - 3} Z"/>`).join('')}</g>`;
   return s + '</svg>';
 }
 function mood(n) {
