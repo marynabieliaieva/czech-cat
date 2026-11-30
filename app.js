@@ -2,7 +2,9 @@
 const T = window.TOPICS;
 const KEY = 'czech-cat-v1';
 const GOAL = 10;
-const DEF = { done: {}, total: 0, today: { day: '', n: 0 }, streak: 0, lastDay: null, xp: 0 };
+// log: [[lessonId, time]] за последние сутки — для задания «убери какашки».
+// cat: { day, restAt, cleaned, cleanN } — что с котиком после 20 уроков сегодня.
+const DEF = { done: {}, total: 0, today: { day: '', n: 0 }, streak: 0, lastDay: null, xp: 0, log: [], cat: null };
 const load = () => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return { ...DEF }; } };
 let S = load();
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
@@ -47,11 +49,29 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 // ---------- Cat: 4 pictures of the real cat, from hungry and sad to round and overjoyed ----------
 const CAT_IMG = ['img/cat-1.jpg', 'img/cat-2.jpg', 'img/cat-3.jpg', 'img/cat-4.jpg', 'img/cat-5.jpg', 'img/cat-6.jpg', 'img/cat-7.jpg'];
 const GIFTS = [[10, '🎀'], [25, '🔔'], [45, '🌼'], [60, '👑']];
+// После 20 уроков: cat-7 «пора отдыхать» → через 3 часа котик какает и сбегает (cat-8 → cat-11)
+// → задание «убери какашки» → cat-6 → ещё 5 уроков → cat-7 до конца суток.
+const REST = 20, POOP_AFTER = 3 * 60 * 60 * 1000, AFTER_CLEAN = 5;
+const POOP_SHOW = [['img/cat-8.jpg', 3000], ['img/cat-9.jpg', 2000], ['img/cat-10.jpg', 2000], ['img/cat-11.jpg', 0]];
+const STAGE_IMG = { rest: 'img/cat-7.jpg', poop: 'img/cat-11.jpg', clean: 'img/cat-6.jpg', rest2: 'img/cat-7.jpg' };
+const catToday = () => S.cat && S.cat.day === dayKey() ? S.cat : null;
+function stage(n) {
+  // lessons today: 0 sad, 1-2 a bit better, 3-6 calm, 7-9 chubby, 10-14 fattest and overjoyed, 15-19 overfed and lying down
+  if (n < REST) return n < 1 ? 0 : n < 3 ? 1 : n < 7 ? 2 : n < 10 ? 3 : n < 15 ? 4 : 5;
+  const c = catToday();
+  if (!c) return 'rest';
+  if (c.cleaned) return n >= c.cleanN + AFTER_CLEAN ? 'rest2' : 'clean';
+  return Date.now() >= c.restAt + POOP_AFTER ? 'poop' : 'rest';
+}
 function catSVG(n, total, cls = '') {
-  // lessons today: 0 sad, 1-2 a bit better, 3-6 calm, 7-9 chubby, 10-14 fattest and overjoyed, 15-19 overfed and lying down, 20+ time to rest
-  const st = n < 1 ? 0 : n < 3 ? 1 : n < 7 ? 2 : n < 10 ? 3 : n < 15 ? 4 : n < 20 ? 5 : 6;
+  const st = stage(n);
+  const src = typeof st === 'number' ? CAT_IMG[st] : STAGE_IMG[st];
   const gifts = GIFTS.filter(([t]) => total >= t).map(g => g[1]).join('');
-  return `<div class="catwrap ${cls}"><img class="cat" src="${CAT_IMG[st]}" alt="Кошка" onerror="this.onerror=null;this.src='img/cat-6.jpg'">${gifts ? `<div class="gifts">${gifts}</div>` : ''}</div>`;
+  return `<div class="catwrap ${cls}"><img class="cat" src="${src}" alt="Кошка" onerror="this.onerror=null;this.src='img/cat-6.jpg'">${gifts ? `<div class="gifts">${gifts}</div>` : ''}</div>`;
+}
+// Для тех, у кого 20 уроков набралось до этого обновления: отсчёт 3 часов начинается сейчас.
+function ensureRest(n) {
+  if (n >= REST && !catToday()) { S.cat = { day: dayKey(), restAt: Date.now(), cleaned: false, cleanN: 0 }; save(); }
 }
 // Treats rotate lesson by lesson.
 const FOODS = [
@@ -63,8 +83,15 @@ const FOODS = [
   { e: '🥛', n: 'молочко', v: 'выпил молочко' },
 ];
 const food = k => FOODS[((k % FOODS.length) + FOODS.length) % FOODS.length];
+const MOOD = {
+  rest: 'Пора отдохнуть от учёбы 😴 Мозгу нужен перерыв, чтобы новые слова лучше усвоились. Продолжим завтра!',
+  poop: 'Ой! 💩 Котик объелся, наделал дел и сбежал! Убери за ним: переведи слова, которые ты выучила за день.',
+  clean: 'Чистота! 🧹 Котик вернулся довольный. Ещё можно немного поучиться.',
+  rest2: 'Ну всё, котик снова наелся до отвала 😴 На сегодня хватит — отдохни, а завтра продолжим!',
+};
 function mood(n) {
-  if (n >= 20) return 'Пора отдохнуть от учёбы 😴 Мозгу нужен перерыв, чтобы новые слова лучше усвоились. Продолжим завтра!';
+  const st = stage(n);
+  if (MOOD[st]) return MOOD[st];
   if (n >= 15) return 'Котик объелся и валяется без сил 😴 Ты учишься как чемпион! 🏆';
   if (n === 0) return 'Котик худой и голодный… 😿 Пройди урок — покорми его!';
   if (n < 3) return 'Уже лучше! Котик поел и ждёт ещё вкусненького 😋';
@@ -86,16 +113,21 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfor
 // ---------- Home ----------
 let onHome = false;
 const nextIn = t => { const k = t.lessons.findIndex(l => !S.done[l.id]); return k; };
+let catTimers = [];
+const clearCatTimers = () => { catTimers.forEach(clearTimeout); catTimers = []; };
 function home() {
-  onHome = true; if (hasTTS) speechSynthesis.cancel(); topbar();
+  onHome = true; if (hasTTS) speechSynthesis.cancel(); topbar(); clearCatTimers();
   const n = todayN(), f = Math.min(n, GOAL) / GOAL;
+  ensureRest(n);
+  const st = homeStage = stage(n);
+  const cleanBtn = st === 'poop' ? `<button class="btn" id="cleanBtn" hidden>🧹 Убрать какашки</button>` : '';
   const install = standalone ? '' : `<div class="tip">📲 <b>Ярлык на экран:</b> ${installEvt ? '<button class="btn small" id="installBtn">Установить</button>' :
     isIOS ? 'нажми «Поделиться» ⬆️ → «На экран Домой».' : 'в Chrome нажми ⋮ → «Добавить на главный экран».'}</div>`;
   const noVoice = hasTTS && !csVoice ? '<div class="tip">🔇 Чешского голоса пока не видно. Если звук не чешский — установи чешский голос в настройках «Синтез речи» планшета.</div>' : '';
   app.innerHTML = `<section class="home">
     <div class="catcard">
       ${catSVG(n, S.total)}
-      <p class="mood">${mood(n)}</p>
+      <p class="mood">${mood(n)}</p>${cleanBtn}
       <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🍽️ ${n} / ${GOAL} уроков сегодня</b></div>
       <p class="muted">Следующее угощение: ${food(n).e} ${food(n).n}</p>
       <p class="muted">Всего уроков: ${S.total} · ${nextGift(S.total)}</p>
@@ -105,8 +137,28 @@ function home() {
   </section>`;
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => lesson(ALL.find(l => l.id === b.dataset.l)));
   const ib = $('#installBtn'); if (ib) ib.onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; home(); };
+  if (st === 'poop') {
+    // Котика застукали: cat-8 (3 с) → cat-9 → cat-10 → cat-11 (по 2 с), потом кнопка «убрать».
+    const img = app.querySelector('.catcard img.cat'), btn = $('#cleanBtn');
+    btn.onclick = cleanup;
+    let t = 0;
+    POOP_SHOW.forEach(([src, ms]) => { catTimers.push(setTimeout(() => { img.src = src; }, t)); t += ms; });
+    catTimers.push(setTimeout(() => { btn.hidden = false; }, t));
+  } else if (st === 'rest') {
+    // Приложение открыто, когда пройдут 3 часа, — показать сразу.
+    const left = catToday().restAt + POOP_AFTER - Date.now();
+    if (left < 2 ** 31) catTimers.push(setTimeout(() => { if (onHome) home(); }, left + 500));
+  }
   scrollTo(0, 0);
 }
+// Телефон возвращает приложение из фона без перезагрузки — перерисовать котика.
+// Перерисовываем, только если котик изменился или надо снова показать, как его застукали.
+let homeStage = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !onHome) return;
+  const st = stage(todayN());
+  if (st === 'poop' || st !== homeStage) home();
+});
 function topicHTML(t) {
   const ni = nextIn(t), d = t.lessons.filter(l => S.done[l.id]).length;
   return `<div class="topic"><div class="thead"><span class="temoji">${t.emoji}</span><div><h2>${esc(t.title)}</h2><small>${esc(t.cs)} · ${d}/${t.lessons.length}</small></div></div>
@@ -117,14 +169,45 @@ function topicHTML(t) {
 }
 
 // ---------- Lesson tasks ----------
+const pickN = (right, first, rest, n = 4) => {
+  const seen = new Set([low(right)]), out = [right];
+  for (const p of [first, ...rest]) { if (out.length >= n) break; if (!seen.has(low(p))) { seen.add(low(p)); out.push(p); } }
+  return shuffle(out);
+};
+// Задание «убери какашки»: перевод слов из уроков за последние сутки, по очереди ru→cs и cs→ru.
+const CLEAN_WORDS = 10, DAY_MS = 24 * 60 * 60 * 1000;
+function cleanupTasks() {
+  const ids = new Set(S.log.filter(([, t]) => Date.now() - t < DAY_MS).map(([id]) => id));
+  let ls = ALL.filter(l => ids.has(l.id));
+  if (!ls.length) ls = ALL.filter(l => S.done[l.id]);
+  if (!ls.length) ls = ALL.slice(0, 5);
+  const words = ls.flatMap(l => l.w), gw = ALL.flatMap(x => x.w);
+  return shuffle(words).slice(0, CLEAN_WORDS).map((w, i) => {
+    const k = i % 2, right = w[k ? 1 : 0];
+    const pool = shuffle(words.map(x => x[k])).concat(shuffle(gw.map(x => x[k])));
+    return { type: 'choice', dir: k ? 'cs-ru' : 'ru-cs', w, right, options: pickN(right, pool[0], pool.slice(1)) };
+  });
+}
+function cleanup() {
+  lesson(null, { tasks: cleanupTasks(), done: mistakes => {
+    S.cat = { ...catToday(), cleaned: true, cleanN: todayN() };
+    const xp = 20 + (mistakes === 0 ? 5 : 0); S.xp += xp;
+    save(); topbar();
+    const nl = nextLesson(null);
+    app.innerHTML = `<section class="finish">
+      <h1>🧹 Чисто!</h1>
+      <div class="catgrow">${catSVG(todayN(), S.total, 'pop')}</div>
+      <p class="mood">Какашки убраны, котик вернулся и довольно валяется 😺 Ещё ${AFTER_CLEAN} уроков — и на сегодня хватит.</p>
+      <p class="muted">⭐ +${xp} · ошибок: ${mistakes}</p>
+      <div class="row">${nl ? '<button class="btn" id="nextL">Следующий урок →</button>' : ''}<button class="btn ghost" id="homeL">На главную</button></div>
+    </section>`;
+    if (nl) $('#nextL').onclick = () => lesson(nl);
+    $('#homeL').onclick = home;
+  } });
+}
 function makeTasks(l) {
   const t = l.topic, [A, B] = l.w;
   const tw = t.lessons.flatMap(x => x.w), gw = ALL.flatMap(x => x.w);
-  const pickN = (right, first, rest, n = 4) => {
-    const seen = new Set([low(right)]), out = [right];
-    for (const p of [first, ...rest]) { if (out.length >= n) break; if (!seen.has(low(p))) { seen.add(low(p)); out.push(p); } }
-    return shuffle(out);
-  };
   const topicForms = t.lessons.flatMap(x => x.w.map(w => form(w[2])));
   const sTokens = l.s[0].split(' ').map(strip);
   const extra = [];
@@ -142,9 +225,10 @@ function makeTasks(l) {
   ];
 }
 
-function lesson(l) {
-  onHome = false;
-  const tasks = makeTasks(l);
+// special = { tasks, done(mistakes) } — особое задание вместо обычного урока (l = null).
+function lesson(l, special) {
+  onHome = false; clearCatTimers();
+  const tasks = special ? special.tasks : makeTasks(l);
   let queue = tasks.map((t, i) => ({ ...t, k: i }));
   const solved = new Set();
   let mistakes = 0;
@@ -160,7 +244,7 @@ function lesson(l) {
   };
 
   function next() {
-    if (!queue.length) return finish();
+    if (!queue.length) return special ? special.done(mistakes) : finish();
     const t = queue[0];
     ({ intro, choice, blank, build })[t.type](t);
   }
@@ -250,13 +334,16 @@ function lesson(l) {
       S.streak = S.lastDay === dayKey(y) ? S.streak + 1 : 1; S.lastDay = tk;
     }
     const xp = 10 + (mistakes === 0 ? 5 : 0); S.xp += xp;
+    const now = Date.now();
+    S.log = (S.log || []).filter(([, t]) => now - t < DAY_MS).concat([[l.id, now]]);
+    if (S.today.n >= REST && !catToday()) S.cat = { day: tk, restAt: now, cleaned: false, cleanN: 0 };
     save(); topbar();
     const n = S.today.n, f = Math.min(n, GOAL) / GOAL;
     const nl = nextLesson(l);
     app.innerHTML = `<section class="finish">
       <h1>${mistakes === 0 ? '🏆 Без ошибок!' : '🎉 Урок пройден!'}</h1>
       <div class="catgrow">${catSVG(n, S.total, 'pop')}<div class="fishfly">${food(n - 1).e}</div></div>
-      <p class="mood">${`Ням! Котик ${food(n - 1).v} ${food(n - 1).e}. ` + (n === GOAL ? '🎊 10 уроков! Котик стал идеальным и пушистым!' : n >= 20 ? '🛌 '+'Пора отдохнуть от учёбы 😴 Мозгу нужен перерыв, чтобы новые слова лучше усвоились. Продолжим завтра!' : n === 15 ? '🏆 15 уроков! Котик так объелся, что лёг и не может встать 😴' : n > GOAL ? 'Он сыт и счастлив, а ты становишься ещё умнее! 💪' : `И потолстел! Ещё ${GOAL - n} до идеального кота.`)}</p>
+      <p class="mood">${`Ням! Котик ${food(n - 1).v} ${food(n - 1).e}. ` + (n === GOAL ? '🎊 10 уроков! Котик стал идеальным и пушистым!' : n >= REST ? '🛌 ' + mood(n) : n === 15 ? '🏆 15 уроков! Котик так объелся, что лёг и не может встать 😴' : n > GOAL ? 'Он сыт и счастлив, а ты становишься ещё умнее! 💪' : `И потолстел! Ещё ${GOAL - n} до идеального кота.`)}</p>
       <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🍽️ ${n} / ${GOAL} сегодня</b></div>
       <div class="learned">${l.w.map(w => `<span>${esc(w[0])} — ${esc(w[1])}</span>`).join('')}</div>
       <p class="muted">⭐ +${xp} · ошибок: ${mistakes}${first ? '' : ' · повтор урока'}</p>
@@ -268,8 +355,7 @@ function lesson(l) {
   next();
 }
 function nextLesson(l) {
-  const t = l.topic, k = nextIn(t);
-  if (k >= 0) return t.lessons[k];
+  if (l) { const t = l.topic, k = nextIn(t); if (k >= 0) return t.lessons[k]; }
   for (const o of T) { const j = nextIn(o); if (j >= 0) return o.lessons[j]; }
   return null;
 }
