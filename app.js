@@ -48,7 +48,6 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-say]'); i
 
 // ---------- Cat: 4 pictures of the real cat, from hungry and sad to round and overjoyed ----------
 const CAT_IMG = ['img/cat-1.jpg', 'img/cat-2.jpg', 'img/cat-3.jpg', 'img/cat-4.jpg', 'img/cat-5.jpg', 'img/cat-6.jpg', 'img/cat-7.jpg'];
-const GIFTS = [[10, '🎀'], [25, '🔔'], [45, '🌼'], [60, '👑']];
 // После 20 уроков: cat-7 «пора отдыхать» → через 3 часа котик какает и сбегает (cat-8 → cat-11)
 // → задание «убери какашки» → cat-6 → ещё 5 уроков → cat-7 до конца суток.
 const REST = 20, POOP_AFTER = 3 * 60 * 60 * 1000, AFTER_CLEAN = 5;
@@ -66,8 +65,7 @@ function stage(n) {
 function catSVG(n, total, cls = '') {
   const st = stage(n);
   const src = typeof st === 'number' ? CAT_IMG[st] : STAGE_IMG[st];
-  const gifts = GIFTS.filter(([t]) => total >= t).map(g => g[1]).join('');
-  return `<div class="catwrap ${cls}"><img class="cat" src="${src}" alt="Кошка" onerror="this.onerror=null;this.src='img/cat-6.jpg'">${gifts ? `<div class="gifts">${gifts}</div>` : ''}</div>`;
+  return `<div class="catwrap ${cls}"><img class="cat" src="${src}" alt="Кошка" onerror="this.onerror=null;this.src='img/cat-6.jpg'"></div>`;
 }
 // Для тех, у кого 20 уроков набралось до этого обновления: отсчёт 3 часов начинается сейчас.
 function ensureRest(n) {
@@ -99,7 +97,6 @@ function mood(n) {
   if (n < GOAL) return `Котик упитанный и довольный! Ещё ${GOAL - n} — и будет идеальный кот!`;
   return 'Идеальный пушистый кот! Ты молодец! 🎉 Можно учить дальше.';
 }
-const nextGift = t => t < 10 ? `🎀 бантик через ${10 - t}` : t < 25 ? `🔔 колокольчик через ${25 - t}` : t < 45 ? `🌼 цветок через ${45 - t}` : t < 60 ? `👑 корона через ${60 - t}` : '👑 все украшения собраны!';
 
 function topbar() { $('#streak').textContent = S.streak; $('#fish').textContent = todayN(); }
 
@@ -130,7 +127,7 @@ function home() {
       <p class="mood">${mood(n)}</p>${cleanBtn}
       <div class="feed"><div class="bar"><i style="width:${f * 100}%"></i></div><b>🍽️ ${n} / ${GOAL} уроков сегодня</b></div>
       <p class="muted">Следующее угощение: ${food(n).e} ${food(n).n}</p>
-      <p class="muted">Всего уроков: ${S.total} · ${nextGift(S.total)}</p>
+      <p class="muted">Всего уроков: ${S.total}</p>
       ${install}${noVoice}
     </div>
     <div class="topics">${T.map(topicHTML).join('')}</div>
